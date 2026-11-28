@@ -1,7 +1,7 @@
 // Service worker: guarda a "casca" da app para abrir depressa, instalar e abrir sem internet.
 // Quando publicar uma versão nova, aumente o número em VERSAO.
-const VERSAO = "v3";
-const CASCA = ["./", "index.html", "manifest.json", "imgs.js", "icon-192.png", "icon-512.png"];
+const VERSAO = "v4";
+const CASCA = ["./", "index.html", "app.js", "manifest.json", "imgs.js", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSAO).then(c => c.addAll(CASCA)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
