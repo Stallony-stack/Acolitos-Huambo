@@ -425,14 +425,14 @@ function ccuDraw(){
 /* ---- dívidas e multas ---- */
 const msgDiv=d=>`Olá ${d.devedor}, a paz de Cristo! 🙏${NL}Tem em dívida: ${d.desc}.${NL}Valor: ${d.valor==null?"por definir":kz(d.valor)}${d.multa?" + multa de "+d.multa+"% = "+kz(d.total):""}.${NL}${d.atraso?"Está em atraso há "+d.dias+" dias.":"Prazo: "+dm(d.prazo)+"."}${NL}Por favor regularize e envie o comprovativo pela app.${NL}${WA_FIRMA}`;
 function dvShell(){const s=$("#s-div");if(s.dataset.ok)return;s.dataset.ok=1;
- s.innerHTML=`<div id="dk" class="kpi"></div><form onsubmit="return false" id="dcfg" hidden><b>Valor das quotas (por mês)</b><small>Serve para calcular o valor das quotas em atraso. Só o administrador, o tesoureiro e o coordenador arquidiocesano.</small><div class="row"><input name="quotaInd" type="number" min="0" step="any" placeholder="Individual (Kz)"><input name="quotaCol" type="number" min="0" step="any" placeholder="Colectiva (Kz)"></div><button class="p">Guardar valores</button></form>
+ s.innerHTML=`<div id="dk" class="kpi"></div><form onsubmit="return false" id="dcfg" hidden><b>Valor das quotas (por mês)</b><small><b>Individual:</b> o que paga cada dirigente ou coordenador. <b>Por membro de grupo:</b> o valor da quota de cada membro de grupo. A <b>quota colectiva</b> de cada paróquia é a percentagem indicada (por defeito 40%) desse valor multiplicado pelo número de membros do grupo da paróquia. Exemplo: 200 Kz × 50 membros × 40% = 4 000 Kz por mês. Só o administrador, o tesoureiro e o coordenador arquidiocesano.</small><div class="row"><input name="quotaInd" type="number" min="0" step="any" placeholder="Individual (Kz)" title="Quota individual por mês"><input name="quotaCol" type="number" min="0" step="any" placeholder="Por membro de grupo (Kz)" title="Valor da quota de cada membro de grupo"><input name="pctCol" type="number" min="1" max="100" step="any" placeholder="% colectiva (40)" title="Percentagem da quota colectiva"></div><button class="p">Guardar valores</button></form>
  <div class="row"><input id="dq" type="search" placeholder="🔎 Procurar devedor ou actividade" autocomplete="off"><select id="df"><option value="">Todas</option><option value="atraso">Só em atraso</option><option value="Quota">Quotas</option><option value="Actividade">Actividades</option></select></div><form onsubmit="return false" id="dpay" hidden></form><ul id="dl"></ul><small>Multa: o responsável pode aplicar entre 10% e 100% às dívidas em atraso. Sugestão: 10% por cada mês de atraso. As multas aparecem somadas ao valor em dívida.</small>`;
  $("#dq").oninput=dvList;$("#df").onchange=dvList;
  $("#dcfg").onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));try{await call("cfgSet",o);DV=null;await dvDraw();alert("Valores guardados.")}catch(x){err(x)}}}
 async function dvDraw(){dvShell();
  if(!DV){if(dvDraw.busy)return;dvDraw.busy=1;try{DV=await call("dividas")}catch(x){err(x)}dvDraw.busy=0;if(!DV)return}
  const r=DV.resumo;$("#dk").innerHTML=`<div>Dívidas<b>${r.n}</b></div><div>Em atraso<b>${r.atraso}</b></div><div>Total a receber<b>${kz(r.total)}</b></div><div>Multas<b>${kz(r.multas)}</b></div>`;
- const c=$("#dcfg");c.hidden=!DV.podeMulta;if(DV.podeMulta){c.quotaInd.value=DV.cfg.quotaInd||"";c.quotaCol.value=DV.cfg.quotaCol||""}
+ const c=$("#dcfg");c.hidden=!DV.podeMulta;if(DV.podeMulta){c.quotaInd.value=DV.cfg.quotaInd||"";c.quotaCol.value=DV.cfg.quotaCol||"";c.pctCol.value=DV.cfg.pctCol||40}
  dvList()}
 function dvList(){if(!DV)return;const q=nz($("#dq").value),f=$("#df").value;
  $("#dl").innerHTML=DV.lista.map((d,i)=>({d,i})).filter(({d})=>(!q||nz(d.devedor+" "+d.desc+" "+d.par).includes(q))&&(!f||(f==="atraso"?d.atraso:d.tipo===f))).map(({d,i})=>
@@ -568,6 +568,23 @@ function pdfActividades(){const L=[...D.A].sort((a,b)=>String(a["Data"])<String(
 const _ed3=extraDraw;extraDraw=function(){_ed3();
  if(!$("#pdfp")){const b=document.createElement("button");b.id="pdfp";b.className="x";b.textContent="⬇ Baixar programa (PDF)";$("#s-prog").insertBefore(b,$("#s-prog").firstChild)}
  if(!$("#pdfa")){const b=document.createElement("button");b.id="pdfa";b.className="x";b.textContent="⬇ Baixar actividades (PDF)";$("#s-insc").insertBefore(b,$("#s-insc").firstChild)}};
+
+
+/* ---- formulário de quotas: mostra o valor devido (colectiva = % × valor por membro × nº de membros do grupo) ---- */
+function qHint(){const f=$("#fq"),q=EX.qv;if(!f||!q||q.ind===undefined)return;
+ let h=$("#qh");if(!h){h=document.createElement("small");h.id="qh";f.querySelector("input[name=valor]").parentNode.after(h)}
+ const v=f.valor;let val=0,txt="";
+ if($("#qt").value==="Individual"){val=q.ind;txt=val?`Quota individual: ${kz(val)} por mês.`:"O valor da quota individual ainda não foi definido (aba Dívidas)."}
+ else{const p=q.pars[$("#qpp").value];
+  if(!q.membro)txt="O valor da quota por membro de grupo ainda não foi definido (aba Dívidas).";
+  else if(!p)txt="Escolha a paróquia para ver a quota colectiva.";
+  else{val=p.mensal;txt=`Quota colectiva desta paróquia: ${kz(p.mensal)} por mês (${q.pct}% de ${kz(q.membro)} × ${p.nm} membros de grupo).`}}
+ h.textContent=txt;if(val&&(!v.value||v.dataset.auto==="1")){v.value=val;v.dataset.auto="1"}}
+const _ed4=extraDraw;extraDraw=function(){_ed4();if(tab==="quotas")qHint()};
+$("#qt").addEventListener("change",()=>{$("#fq").valor.dataset.auto="1";$("#fq").valor.value="";qHint()});
+let qLast="";$("#qpp").addEventListener("change",()=>{const v=$("#qpp").value;if(v!==qLast){qLast=v;$("#fq").valor.dataset.auto="1"}qHint()});
+$("#qv").addEventListener("change",()=>setTimeout(()=>{$("#fq").valor.dataset.auto="1";qHint()},0));
+$("#fq").valor.addEventListener("input",()=>{$("#fq").valor.dataset.auto=""});
 
 $("#tabs").addEventListener("click",()=>{$("#err").textContent=""});
 bgfx();
