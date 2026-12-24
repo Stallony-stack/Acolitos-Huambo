@@ -144,5 +144,5 @@ h3.cat{margin:14px 0 6px;font-size:1.05rem}#qb{margin-bottom:8px}
 <div id="doc" hidden></div>
 
 <script src="imgs.js"></script>
-<script>window.onerror=function(m,u,l){var e=document.getElementById("err");if(e)e.textContent="Erro no app: "+m+" (linha "+l+")"}</script>
-<script src="app.js?v=8"></script></body></html>
+<script>window.onerror=function(m,u,l){var e=document.getElementById("err"),f=String(u||"").split("/").pop().split("?")[0]||"página";if(e)e.textContent="Erro no app: "+m+" ("+f+", linha "+l+")";if(e&&f==="app.js"){fetch(u,{cache:"no-store"}).then(function(r){return r.text()}).then(function(x){e.textContent+=" · O app.js no servidor tem "+x.length+" caracteres; devia ter 84810. "+(x.length!==84810?"Está desactualizado ou incompleto: carregue de novo o app.js no GitHub e limpe os dados do site.":"Tamanho certo: limpe os dados do site e abra outra vez.")}).catch(function(){})}};document.addEventListener("DOMContentLoaded",function(){var e=document.getElementById("err");if(e)e.insertAdjacentHTML("afterend","<small style='opacity:.6'>Versão 9 · app.js com 84810 caracteres</small>")})</script>
+<script src="app.js?v=9"></script></body></html>
